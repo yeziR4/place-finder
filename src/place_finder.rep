@@ -1,0 +1,9 @@
+class PlaceFinder
+{
+    PROP(bool sdkReady=false READONLY)
+    PROP(QString regionsJson="" READONLY)
+    PROP(QString resolvedJson="" READONLY)
+    PROP(QString lastError="" READONLY)
+    SLOT(QString loadRegions())
+    SLOT(QString resolveRegion(QString regionPath))
+}

@@ -1,0 +1,36 @@
+{
+  "name": "place_finder",
+  "display_name": "Place Finder",
+  "version": "0.1.0",
+  "type": "ui_qml",
+  "interface": "universal",
+  "category": "tools",
+  "description": "Find a town or landmark in a map region. The map file comes from the OSM registry on Logos, so the copy you search is the one whose checksum is recorded on-chain.",
+  "main": "place_finder_plugin",
+  "backend": "module",
+  "icon": "src/icons/icon.png",
+  "view": "qml/Main.qml",
+  "dependencies": [
+    {
+      "name": "osm",
+      "version": ">=1.9.0"
+    }
+  ],
+  "provides": [],
+  "uses": [],
+  "codegen": { "rep": "src/place_finder.rep" },
+
+  "nix": {
+    "packages": {
+      "build": [],
+      "runtime": []
+    },
+    "external_libraries": [],
+    "cmake": {
+      "find_packages": [],
+      "extra_sources": [],
+      "extra_include_dirs": [],
+      "extra_link_libraries": []
+    }
+  }
+}

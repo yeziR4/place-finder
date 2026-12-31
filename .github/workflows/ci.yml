@@ -1,0 +1,40 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  core:
+    name: scanner tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: build with sanitizers
+        run: >
+          g++ -std=c++17 -O1 -g -Wall -Wextra -Wpedantic -Wshadow
+          -fsanitize=address,undefined -fno-sanitize-recover=undefined
+          core/pbf_places.cpp core/tests/test_pbf_places.cpp -o test_pbf_places
+      - name: run
+        run: ./test_pbf_places
+
+  module:
+    name: Basecamp module (.lgx)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - name: lock the inputs if no lock file is committed yet
+        run: |
+          if [ ! -f flake.lock ]; then
+            nix flake lock
+            git add flake.lock
+          fi
+      - name: build the module bundle
+        run: nix build .#lgx -o lgx --print-build-logs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: place-finder-lgx
+          path: |
+            lgx/
+            flake.lock
