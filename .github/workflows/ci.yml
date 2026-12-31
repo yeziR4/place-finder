@@ -18,6 +18,29 @@ jobs:
       - name: run
         run: ./test_pbf_places
 
+      # The same scanner on a real map file. Monaco is the smallest extract
+      # Geofabrik publishes (under 1 MB); it is downloaded once and cached.
+      - name: cached real map file
+        id: map
+        uses: actions/cache@v4
+        with:
+          path: testdata/monaco.osm.pbf
+          key: monaco-osm-pbf-v1
+      - name: download the real map file
+        if: steps.map.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p testdata
+          curl --fail --location --silent --show-error \
+            -o testdata/monaco.osm.pbf \
+            https://download.geofabrik.de/europe/monaco-latest.osm.pbf
+      - name: scan the real map file
+        run: |
+          g++ -std=c++17 -O1 -g -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover=undefined \
+            core/pbf_places.cpp tools/pf_scan.cpp -lz -o pf_scan
+          ls -l testdata/monaco.osm.pbf
+          ./pf_scan testdata/monaco.osm.pbf
+          ./pf_scan testdata/monaco.osm.pbf mon
+
   module:
     name: Basecamp module (.lgx)
     runs-on: ubuntu-latest

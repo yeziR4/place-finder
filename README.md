@@ -11,14 +11,30 @@ nothing; it reads regions through the `osm` module and works on the map file.
 
 ## Status
 
-This is early work. What exists today:
-
 | Part | State |
 |---|---|
-| Pick a region and see what the registry records for it (content address, checksum, version, number of hosts) | Written. **Not yet built or run in Basecamp.** |
-| Map-file scanner: reads an `.osm.pbf` and pulls out named places | Written and unit-tested, including under AddressSanitizer and UBSan. **Not yet run on a real map file.** |
-| Place search by name | Written and unit-tested as a function. Not yet on screen. |
-| Fetch a region's map file through the `osm` module, then scan and search it in the app | Not started. |
+| Pick a region and see what the registry records for it (content address, checksum, version, number of hosts) | Builds into a Basecamp bundle in CI. **Not yet run in Basecamp.** |
+| Get a region's map file through the `osm` module, with download progress and cancel | Builds in CI. **Not yet run in Basecamp.** |
+| Map-file scanner: reads an `.osm.pbf` and pulls out named places | Unit-tested, including under AddressSanitizer and UBSan, and run on a real Geofabrik file in CI. |
+| Place search by name, on screen | Search order is unit-tested. The screen builds in CI. **Not yet run in Basecamp.** |
+
+"Not yet run in Basecamp" means what it says: the code compiles against the
+`osm` module's interface and is bundled, but nobody has opened the app and
+clicked through it yet. Expect rough edges there first.
+
+## Using it
+
+1. Pick a region from the list. The app asks the registry and shows whether a
+   verified copy exists on Logos.
+2. Press **Get this map and search it**. The `osm` module fetches the file
+   (from Logos Storage, or from Geofabrik if no storage node answers) and
+   refuses it unless it matches the checksum recorded on-chain. A file already
+   on this machine with that checksum is used as it is.
+3. The app reads the places out of the file, then shows a search box. Type a
+   name; results list the kind of place and its coordinates.
+
+Regions nobody hosts on Logos yet cannot be searched: there is no checksum
+on-chain to verify a file against.
 
 ## How it uses the `osm` module
 
@@ -29,13 +45,16 @@ This is early work. What exists today:
 ```
 
 The backend (`src/place_finder_backend.cpp`) calls the module's
-`invokeOpJson(op, argsJson)` with three operations so far:
+`invokeOpJson(op, argsJson)` with these operations:
 
 | Operation | Why |
 |---|---|
 | `open` | start this app's own session, pointed at the public testnet registry |
 | `regions` | list the fixed set of regions the registry covers |
 | `lookup` | read one region's on-chain entry: content address, checksum, version |
+| `catalog` | see whether a map file with that checksum is already on this machine |
+| `fetch` (as a job) | get the map file by its content address, verified against the checksum |
+| `job_status`, `cancel_job` | follow the download, or stop it |
 
 The app opens its own session (`"session": "place_finder"`) with its own state
 file and cache folder, so it does not change the settings of any other app
@@ -50,6 +69,7 @@ src/place_finder_backend.*                 the backend: calls into the osm modul
 src/qml/Main.qml                           the screen
 core/pbf_places.*                          map-file scanner and place search (plain C++17)
 core/tests/                                tests for the scanner
+tools/pf_scan.cpp                          run the scanner on any .osm.pbf from a terminal
 ```
 
 ## Build
@@ -75,6 +95,13 @@ g++ -std=c++17 -Wall -Wextra core/pbf_places.cpp core/tests/test_pbf_places.cpp 
 The tests build small map files in memory. They cover packed and unpacked
 nodes, coordinate scaling, compressed blocks, files cut short at every byte,
 corrupted bytes, cancelling a scan, and the order of search results.
+
+To try it on a real map file (needs zlib):
+
+```sh
+g++ -std=c++17 -O2 core/pbf_places.cpp tools/pf_scan.cpp -lz -o pf_scan
+./pf_scan monaco-latest.osm.pbf monte
+```
 
 ## Disclosure
 
