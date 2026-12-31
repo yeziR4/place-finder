@@ -4,6 +4,16 @@ class PlaceFinder
     PROP(QString regionsJson="" READONLY)
     PROP(QString resolvedJson="" READONLY)
     PROP(QString lastError="" READONLY)
+
+    // idle | fetching | scanning | ready
+    PROP(QString stage="idle" READONLY)
+    PROP(QString progressText="" READONLY)
+    PROP(QString loadedRegion="" READONLY)
+    PROP(int placesCount=0 READONLY)
+
     SLOT(QString loadRegions())
     SLOT(QString resolveRegion(QString regionPath))
+    SLOT(QString openMap(QString regionPath))
+    SLOT(QString cancel())
+    SLOT(QString searchPlaces(QString query))
 }

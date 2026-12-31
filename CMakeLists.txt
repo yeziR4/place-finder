@@ -17,6 +17,9 @@ logos_module(
     SOURCES
         src/place_finder_backend.h
         src/place_finder_backend.cpp
+        core/pbf_places.h
+        core/pbf_places.cpp
     INCLUDE_DIRS
         src
+        core
 )
